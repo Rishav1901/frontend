@@ -29,7 +29,7 @@ interface PostResponse {
   mediaList: Array<{
     mediaId: number;
     mediaType: 'IMAGE' | 'VIDEO';
-    media: string; // base64 string
+    media?: string; // base64 string
     mediaOrder: number;
   }>;
   author: {
@@ -430,9 +430,9 @@ const Trending: React.FC = () => {
                   <div key={post.postId} className="col-4">
                     <div className="ig-grid-item" onClick={() => handleOpenPostDetails(post.postId)}>
                       {mainMedia?.mediaType === 'VIDEO' ? (
-                        <video src={`data:video/mp4;base64,${mainMedia.media}`} className="w-100 h-100 object-fit-cover" />
+                        <video src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`} className="w-100 h-100 object-fit-cover" />
                       ) : mainMedia ? (
-                        <img src={`data:image/jpeg;base64,${mainMedia.media}`} alt="Post Media" className="w-100 h-100 object-fit-cover" />
+                        <img src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`} alt="Post Media" className="w-100 h-100 object-fit-cover" />
                       ) : null}
                       <div className="ig-grid-overlay">
                         <span><i className="bi bi-heart-fill me-1" /> {post.totalLikes}</span>
@@ -503,9 +503,9 @@ const Trending: React.FC = () => {
                             onClick={() => handleOpenPostDetails(tp.postId)}
                           >
                             {mainMedia?.mediaType === 'VIDEO' ? (
-                              <video src={`data:video/mp4;base64,${mainMedia.media}`} className="w-100 h-100 object-fit-cover" style={{ position: 'absolute', inset: 0 }} />
+                              <video src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`} className="w-100 h-100 object-fit-cover" style={{ position: 'absolute', inset: 0 }} />
                             ) : mainMedia ? (
-                              <img src={`data:image/jpeg;base64,${mainMedia.media}`} alt="Post Media" className="w-100 h-100 object-fit-cover" style={{ position: 'absolute', inset: 0 }} />
+                              <img src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`} alt="Post Media" className="w-100 h-100 object-fit-cover" style={{ position: 'absolute', inset: 0 }} />
                             ) : (
                               <div className="d-flex align-items-center justify-content-center h-100" style={{ color: 'var(--ig-text-secondary)' }}>
                                 <i className="bi bi-image fs-1" />
@@ -593,9 +593,9 @@ const Trending: React.FC = () => {
                   {selectedPost.mediaList && selectedPost.mediaList.length > 0 ? (
                     <>
                       {selectedPost.mediaList[modalMediaIndex].mediaType === 'VIDEO' ? (
-                        <video key={selectedPost.mediaList[modalMediaIndex].mediaId} src={`data:video/mp4;base64,${selectedPost.mediaList[modalMediaIndex].media}`} controls className="w-100 h-100" />
+                        <video key={selectedPost.mediaList[modalMediaIndex].mediaId} src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`} controls className="w-100 h-100" />
                       ) : (
-                        <img src={`data:image/jpeg;base64,${selectedPost.mediaList[modalMediaIndex].media}`} alt="Post Media" className="w-100 h-auto" />
+                        <img src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`} alt="Post Media" className="w-100 h-auto" />
                       )}
                       {selectedPost.mediaList.length > 1 && (
                         <>

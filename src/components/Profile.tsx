@@ -22,7 +22,7 @@ interface PostResponse {
   mediaList: Array<{
     mediaId: number;
     mediaType: 'IMAGE' | 'VIDEO';
-    media: string; // base64 string
+    media?: string; // base64 string
     mediaOrder: number;
   }>;
   author: {
@@ -160,11 +160,11 @@ const Profile: React.FC = () => {
   const fetchFollowerCountOnly = async () => {
     if (!profile) return;
     try {
-      const res = await api.get(`/users/username/${profile.username}`);
-      setProfile((prev) => prev ? { 
-        ...prev, 
-        followersCount: res.data.followersCount, 
-        followingCount: res.data.followingCount 
+      const res = await api.get(`/users/${profile.username}`);
+      setProfile((prev) => prev ? {
+        ...prev,
+        followersCount: res.data.followersCount,
+        followingCount: res.data.followingCount
       } : null);
     } catch (err) {
       // ignore
@@ -265,10 +265,10 @@ const Profile: React.FC = () => {
         setUploadError(null);
         const processedBlob = await processProfilePic(file);
         const processedFile = new File([processedBlob], 'profile.jpg', { type: 'image/jpeg' });
-        
+
         const formData = new FormData();
         formData.append('file', processedFile);
-        
+
         await api.post('/auth/profile-picture', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
@@ -316,7 +316,7 @@ const Profile: React.FC = () => {
       if (currentUser && post.author.userId !== currentUser.userId) {
         await api.post(`/users/${post.postId}/viewpost`);
       }
-      
+
       const commentsRes = await api.get(`/posts/${post.postId}/comment`);
       setPostComments(commentsRes.data);
     } catch (err) {
@@ -559,9 +559,8 @@ const Profile: React.FC = () => {
       {currentUser && profile && profile.userId === currentUser.userId && (
         <div className="d-flex justify-content-center mt-4" style={{ borderTop: '1px solid var(--ig-border)' }}>
           <button
-            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${
-              activeTab === 'posts' ? 'fw-bold' : 'border-transparent'
-            }`}
+            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${activeTab === 'posts' ? 'fw-bold' : 'border-transparent'
+              }`}
             onClick={() => setActiveTab('posts')}
             style={{
               fontSize: '13px', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '-2px',
@@ -572,9 +571,8 @@ const Profile: React.FC = () => {
             <i className="bi bi-grid-3x3" /> Posts
           </button>
           <button
-            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${
-              activeTab === 'saved' ? 'fw-bold' : 'border-transparent'
-            }`}
+            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${activeTab === 'saved' ? 'fw-bold' : 'border-transparent'
+              }`}
             onClick={() => {
               setActiveTab('saved');
               fetchSavedPosts();
@@ -622,12 +620,12 @@ const Profile: React.FC = () => {
                 >
                   {mainMedia?.mediaType === 'VIDEO' ? (
                     <video
-                      src={`data:video/mp4;base64,${mainMedia.media}`}
+                      src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`}
                       className="w-100 h-100 object-fit-cover"
                     />
                   ) : mainMedia ? (
                     <img
-                      src={`data:image/jpeg;base64,${mainMedia.media}`}
+                      src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`}
                       alt="Post"
                       className="w-100 h-100 object-fit-cover"
                     />
@@ -740,13 +738,13 @@ const Profile: React.FC = () => {
                       {selectedPost.mediaList[modalMediaIndex].mediaType === 'VIDEO' ? (
                         <video
                           key={selectedPost.mediaList[modalMediaIndex].mediaId}
-                          src={`data:video/mp4;base64,${selectedPost.mediaList[modalMediaIndex].media}`}
+                          src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`}
                           controls
                           className="w-100 h-100"
                         />
                       ) : (
                         <img
-                          src={`data:image/jpeg;base64,${selectedPost.mediaList[modalMediaIndex].media}`}
+                          src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`}
                           alt="Post Media"
                           className="w-100 h-auto"
                         />

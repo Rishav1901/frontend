@@ -11,6 +11,9 @@ export const loginUser = createAsyncThunk(
         userId: response.data.userId,
         username: response.data.username
       }));
+      if (response.data.refreshToken) {
+        localStorage.setItem('refreshToken', response.data.refreshToken);
+      }
       return response.data;
     } catch (error: any) {
       return thunkAPI.rejectWithValue(error.response?.data?.errMessage || error.response?.data?.message || 'Login failed');
@@ -49,6 +52,7 @@ const getInitialAuth = () => {
     // Ignore parse error
   }
   localStorage.removeItem('token');
+  localStorage.removeItem('refreshToken');
   localStorage.removeItem('user');
   return { token: null, user: null };
 };
@@ -68,6 +72,7 @@ const authSlice = createSlice({
   reducers: {
     logout: (state) => {
       localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
       localStorage.removeItem('user');
       state.user = null;
       state.token = null;

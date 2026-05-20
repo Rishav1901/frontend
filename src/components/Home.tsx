@@ -10,7 +10,7 @@ interface PostResponse {
   mediaList: Array<{
     mediaId: number;
     mediaType: 'IMAGE' | 'VIDEO';
-    media: string; // base64 string
+    media?: string; // base64 string
     mediaOrder: number;
   }>;
   author: {
@@ -349,13 +349,13 @@ const Home: React.FC = () => {
                   {currentMedia.mediaType === 'VIDEO' ? (
                     <video
                       key={currentMedia.mediaId}
-                      src={`data:video/mp4;base64,${currentMedia.media}`}
+                      src={`${api.defaults.baseURL}/posts/media/${currentMedia.mediaId}`}
                       controls
                       className="w-100 h-auto"
                     />
                   ) : (
                     <img
-                      src={`data:image/jpeg;base64,${currentMedia.media}`}
+                      src={`${api.defaults.baseURL}/posts/media/${currentMedia.mediaId}`}
                       alt="Post content"
                       className="w-100 h-auto"
                     />
