@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
 import api from '../services/api';
+import Button from './Button';
 
 interface TrendingPost {
   trendingPostId: number;
@@ -29,7 +30,7 @@ interface PostResponse {
   mediaList: Array<{
     mediaId: number;
     mediaType: 'IMAGE' | 'VIDEO';
-    media?: string; // base64 string
+    media?: string; 
     mediaOrder: number;
   }>;
   author: {
@@ -60,7 +61,6 @@ const Trending: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Modal details state
   const [selectedPost, setSelectedPost] = useState<PostResponse | null>(null);
   const [postComments, setPostComments] = useState<any[]>([]);
   const [commentInput, setCommentInput] = useState<string>('');
@@ -71,15 +71,13 @@ const Trending: React.FC = () => {
 
   const getSortedAndFilteredPosts = () => {
     let list = [...trendingPosts];
-    
-    // Filter
+
     if (filterBy === 'images') {
       list = list.filter(tp => postsDetails[tp.postId]?.mediaList?.[0]?.mediaType === 'IMAGE');
     } else if (filterBy === 'videos') {
       list = list.filter(tp => postsDetails[tp.postId]?.mediaList?.[0]?.mediaType === 'VIDEO');
     }
 
-    // Sort
     if (sortBy === 'popularity') {
       return list.sort((a, b) => b.totalLikes + b.totalComments - (a.totalLikes + a.totalComments));
     }
@@ -98,7 +96,7 @@ const Trending: React.FC = () => {
     setError(null);
     try {
       if (tagParam) {
-        // 1. Tag search mode
+        
         const cleanTag = tagParam.startsWith('#') ? tagParam.substring(1) : tagParam;
         
         const tagRes = await api.get('/search/hashtag', { params: { tag: cleanTag } });
@@ -110,7 +108,7 @@ const Trending: React.FC = () => {
           setHashtagPosts([]);
         }
       } else {
-        // 2. Overview trending mode
+        
         let posts: TrendingPost[] = [];
         let fetchedPostsSuccessfully = false;
 
@@ -188,12 +186,12 @@ const Trending: React.FC = () => {
             });
             setPostsDetails(detailsMap);
           } catch (err) {
-            // ignore
+            
           }
         }
       }
     } catch (err) {
-      // ignore background errors
+      
     }
   };
 
@@ -214,7 +212,6 @@ const Trending: React.FC = () => {
       setCommentInput('');
       setModalMediaIndex(0);
 
-      // View post API
       if (user && postData.author.userId !== user.userId) {
         await api.post(`/users/${postId}/viewpost`);
       }
@@ -230,7 +227,6 @@ const Trending: React.FC = () => {
     if (!user) return;
     const isLiked = !!post.likedByUser;
 
-    // Optimistic Update
     const updatedPost = {
       ...post,
       likedByUser: !isLiked,
@@ -240,8 +236,7 @@ const Trending: React.FC = () => {
     if (selectedPost && selectedPost.postId === post.postId) {
       setSelectedPost(updatedPost);
     }
-    
-    // Update trendingPosts list
+
     setTrendingPosts((prev) =>
       prev.map((p) =>
         p.postId === post.postId
@@ -254,7 +249,6 @@ const Trending: React.FC = () => {
       )
     );
 
-    // Update postsDetails map
     setPostsDetails((prev) => {
       if (prev[post.postId]) {
         return {
@@ -265,7 +259,6 @@ const Trending: React.FC = () => {
       return prev;
     });
 
-    // Update hashtagPosts list
     setHashtagPosts((prev) =>
       prev.map((p) => (p.postId === post.postId ? updatedPost : p))
     );
@@ -278,7 +271,7 @@ const Trending: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      // Rollback
+      
       if (selectedPost && selectedPost.postId === post.postId) {
         setSelectedPost(post);
       }
@@ -312,7 +305,6 @@ const Trending: React.FC = () => {
     if (!user) return;
     const isSaved = !!post.savedByUser;
 
-    // Optimistic Update
     const updatedPost = {
       ...post,
       savedByUser: !isSaved,
@@ -345,7 +337,7 @@ const Trending: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      // Rollback
+      
       if (selectedPost && selectedPost.postId === post.postId) {
         setSelectedPost(post);
       }
@@ -396,7 +388,7 @@ const Trending: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="text-center mt-5">
+      <div className="text-center mt-5 py-5">
         <div className="spinner-border text-primary" role="status"></div>
       </div>
     );
@@ -407,9 +399,9 @@ const Trending: React.FC = () => {
       {tagParam ? (
         <div>
           <div className="d-flex justify-content-between align-items-center mb-4 pb-3" style={{ borderBottom: '1px solid var(--ig-border)' }}>
-            <h3 className="fw-bold mb-0">
-              <span style={{ color: 'var(--ig-blue)' }}>{tagParam}</span>
-            </h3>
+            <h4 className="fw-bold mb-0">
+              Posts matching <span className="text-gradient text-lowercase">{tagParam}</span>
+            </h4>
             <button className="ig-btn-outline btn btn-sm rounded-3 fw-bold" onClick={() => navigate('/trending')}>
               Back to Trending
             </button>
@@ -422,7 +414,7 @@ const Trending: React.FC = () => {
               <h4>No posts found with this hashtag</h4>
             </div>
           ) : (
-            <div className="row g-1 g-md-2">
+            <div className="row g-1 g-md-3">
               {hashtagPosts.map((post) => {
                 const hasMedia = post.mediaList && post.mediaList.length > 0;
                 const mainMedia = hasMedia ? post.mediaList[0] : null;
@@ -435,8 +427,8 @@ const Trending: React.FC = () => {
                         <img src={`${api.defaults.baseURL}/posts/media/${mainMedia.mediaId}`} alt="Post Media" className="w-100 h-100 object-fit-cover" />
                       ) : null}
                       <div className="ig-grid-overlay">
-                        <span><i className="bi bi-heart-fill me-1" /> {post.totalLikes}</span>
-                        <span><i className="bi bi-chat-fill me-1" /> {post.totalComments}</span>
+                        <span className="text-white me-3 fw-bold"><i className="bi bi-heart-fill me-1" /> {post.totalLikes}</span>
+                        <span className="text-white fw-bold"><i className="bi bi-chat-fill me-1" /> {post.totalComments}</span>
                       </div>
                     </div>
                   </div>
@@ -448,7 +440,7 @@ const Trending: React.FC = () => {
       ) : (
         <div>
           <div className="d-flex justify-content-between align-items-center mb-4 pb-3" style={{ borderBottom: '1px solid var(--ig-border)' }}>
-            <h3 className="fw-bold mb-0">Trending</h3>
+            <h4 className="fw-bold mb-0">Trending Feed</h4>
             <button className="ig-btn-primary btn btn-sm rounded-3 fw-bold px-3" onClick={triggerRecalculate}>
               Recalculate
             </button>
@@ -456,15 +448,15 @@ const Trending: React.FC = () => {
 
           {error && <div className="alert alert-danger">{error}</div>}
 
-          <div className="row">
+          <div className="row g-4">
             {/* Trending Posts */}
-            <div className="col-md-8">
+            <div className="col-12 col-md-8">
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="fw-semibold mb-0" style={{ color: 'var(--ig-text-secondary)' }}>Popular Posts</h5>
+                <h6 className="fw-bold text-muted mb-0" style={{ fontSize: '0.86rem' }}>Popular Posts</h6>
                 <div className="d-flex align-items-center gap-2">
                   <select
-                    className="ig-input form-select form-select-sm"
-                    style={{ width: '110px' }}
+                    className="form-select form-select-sm rounded-3"
+                    style={{ width: '120px', fontSize: '0.78rem' }}
                     value={filterBy}
                     onChange={(e) => setFilterBy(e.target.value)}
                   >
@@ -473,8 +465,8 @@ const Trending: React.FC = () => {
                     <option value="videos">Videos</option>
                   </select>
                   <select
-                    className="ig-input form-select form-select-sm"
-                    style={{ width: '130px' }}
+                    className="form-select form-select-sm rounded-3"
+                    style={{ width: '130px', fontSize: '0.78rem' }}
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
                   >
@@ -489,17 +481,17 @@ const Trending: React.FC = () => {
                   No matching popular posts recorded yet.
                 </div>
               ) : (
-                <div className="row g-2">
+                <div className="row g-3">
                   {getSortedAndFilteredPosts().map((tp) => {
                     const postDetail = postsDetails[tp.postId];
                     const hasMedia = postDetail && postDetail.mediaList && postDetail.mediaList.length > 0;
                     const mainMedia = hasMedia ? postDetail.mediaList[0] : null;
                     return (
-                      <div key={tp.trendingPostId} className="col-6 mb-3">
-                        <div className="ig-card overflow-hidden h-100">
+                      <div key={tp.trendingPostId} className="col-12 col-sm-6">
+                        <div className="ig-card overflow-hidden h-100 d-flex flex-column justify-content-between">
                           <div
                             className="position-relative"
-                            style={{ aspectRatio: '4/3', background: '#111', cursor: 'pointer' }}
+                            style={{ aspectRatio: '1/1', background: '#000', cursor: 'pointer' }}
                             onClick={() => handleOpenPostDetails(tp.postId)}
                           >
                             {mainMedia?.mediaType === 'VIDEO' ? (
@@ -512,28 +504,27 @@ const Trending: React.FC = () => {
                               </div>
                             )}
                           </div>
-                          <div className="p-2">
-                            <div className="d-flex justify-content-between align-items-center mb-1">
-                              <span className="ig-badge-score">#{tp.trendingScore.toFixed(1)}</span>
+                          <div className="p-3">
+                            <div className="d-flex justify-content-between align-items-center mb-2">
                               {postDetail && (
                                 <span
-                                  className="fw-semibold small"
-                                  style={{ color: 'var(--ig-blue)', cursor: 'pointer' }}
+                                  className="fw-bold small cursor-pointer"
+                                  style={{ color: 'var(--ig-blue)', fontSize: '0.8rem' }}
                                   onClick={() => navigate(`/profile/${postDetail.author.username}`)}
                                 >
-                                  @{postDetail.author.username}
+                                  {postDetail.author.username}
                                 </span>
                               )}
                             </div>
                             {postDetail?.caption && (
-                              <p className="small text-truncate mb-1" style={{ color: 'var(--ig-text-secondary)' }}>
+                              <p className="small text-truncate mb-2" style={{ color: 'var(--ig-text)', fontSize: '0.82rem' }}>
                                 {postDetail.caption}
                               </p>
                             )}
-                            <div className="d-flex gap-3 small" style={{ color: 'var(--ig-text-secondary)' }}>
-                              <span><i className="bi bi-heart-fill text-danger me-1" />{tp.totalLikes}</span>
-                              <span><i className="bi bi-chat-fill me-1" />{tp.totalComments}</span>
-                              <span><i className="bi bi-eye-fill me-1" />{tp.totalViews}</span>
+                            <div className="d-flex gap-3 small text-muted" style={{ fontSize: '0.76rem' }}>
+                              <span><i className="bi bi-heart-fill text-danger me-1" />{tp.totalLikes.toLocaleString()}</span>
+                              <span><i className="bi bi-chat-fill me-1" />{tp.totalComments.toLocaleString()}</span>
+                              <span><i className="bi bi-eye-fill me-1" />{tp.totalViews.toLocaleString()}</span>
                             </div>
                           </div>
                         </div>
@@ -545,33 +536,29 @@ const Trending: React.FC = () => {
             </div>
 
             {/* Trending Hashtags */}
-            <div className="col-md-4">
-              <h5 className="fw-semibold mb-3" style={{ color: 'var(--ig-text-secondary)' }}>Trending Hashtags</h5>
+            <div className="col-12 col-md-4">
+              <h6 className="fw-bold text-muted mb-3" style={{ fontSize: '0.86rem' }}>Trending Hashtags</h6>
               {trendingHashtags.length === 0 ? (
-                <div className="ig-card p-4 text-center" style={{ color: 'var(--ig-text-secondary)' }}>
+                <div className="ig-card p-4 text-center text-muted small">
                   No trending tags.
                 </div>
               ) : (
-                <div className="ig-card p-3">
+                <div className="ig-card p-2">
                   {trendingHashtags.map((th, idx) => {
                     const displayTag = th.tag
                       ? (th.tag.startsWith('#') ? th.tag : '#' + th.tag)
-                      : '#TagID-' + th.hashtagId;
-                    const searchTag = th.tag
-                      ? (th.tag.startsWith('#') ? th.tag : '#' + th.tag)
-                      : 'HashtagId ' + th.hashtagId;
+                      : '#tag_' + th.hashtagId;
                     return (
                       <div
                         key={th.trendingHashtagId}
-                        className="ig-hover-row d-flex align-items-center justify-content-between py-2 px-2"
+                        className="ig-hover-row d-flex align-items-center justify-content-between py-2.5 px-3"
                         style={{ borderBottom: idx < trendingHashtags.length - 1 ? '1px solid var(--ig-border)' : 'none', cursor: 'pointer' }}
-                        onClick={() => navigate(`/trending?tag=${encodeURIComponent(searchTag)}`)}
+                        onClick={() => navigate(`/trending?tag=${encodeURIComponent(displayTag)}`)}
                       >
                         <div>
-                          <div className="fw-bold" style={{ color: 'var(--ig-blue)' }}>{displayTag}</div>
-                          <small style={{ color: 'var(--ig-text-secondary)' }}>Score: {th.trendingScore.toFixed(1)}</small>
+                          <div className="fw-bold text-lowercase" style={{ color: 'var(--ig-blue)', fontSize: '0.86rem' }}>{displayTag}</div>
                         </div>
-                        <span className="badge rounded-pill" style={{ backgroundColor: 'var(--ig-hover-bg)', color: 'var(--ig-text-secondary)' }}>{th.usageCount}</span>
+                        <span className="badge rounded-pill bg-body-secondary text-secondary">{th.usageCount} posts</span>
                       </div>
                     );
                   })}
@@ -582,34 +569,55 @@ const Trending: React.FC = () => {
         </div>
       )}
 
-      {/* Post Details Modal */}
+      {/* Premium Split Post Details Modal */}
       {selectedPost && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}>
-          <div className="modal-dialog modal-lg modal-dialog-centered">
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1050 }}>
+          <div className="modal-dialog modal-xl modal-dialog-centered">
             <div className="modal-content rounded-4 overflow-hidden border-0 shadow-lg" style={{ backgroundColor: 'var(--ig-card-bg)', color: 'var(--ig-text)' }}>
               <div className="row g-0">
-                {/* Media Column */}
-                <div className="col-md-7 bg-black position-relative d-flex align-items-center justify-content-center" style={{ minHeight: '400px' }}>
+                {/* Media Column (Left) */}
+                <div className="col-12 col-md-7 bg-black position-relative d-flex align-items-center justify-content-center" style={{ minHeight: '350px', maxHeight: '680px' }}>
                   {selectedPost.mediaList && selectedPost.mediaList.length > 0 ? (
                     <>
                       {selectedPost.mediaList[modalMediaIndex].mediaType === 'VIDEO' ? (
-                        <video key={selectedPost.mediaList[modalMediaIndex].mediaId} src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`} controls className="w-100 h-100" />
+                        <video
+                          key={selectedPost.mediaList[modalMediaIndex].mediaId}
+                          src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`}
+                          controls
+                          className="w-100 h-auto"
+                          style={{ maxHeight: '680px' }}
+                        />
                       ) : (
-                        <img src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`} alt="Post Media" className="w-100 h-auto" />
+                        <img
+                          src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`}
+                          alt="Post Media"
+                          className="w-100 h-auto object-fit-contain"
+                          style={{ maxHeight: '680px' }}
+                        />
                       )}
                       {selectedPost.mediaList.length > 1 && (
                         <>
-                          <button className="btn btn-dark btn-sm rounded-circle position-absolute start-0 ms-2" style={{ opacity: 0.7, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
-                            onClick={() => setModalMediaIndex((prev) => (prev - 1 + selectedPost.mediaList.length) % selectedPost.mediaList.length)}>
+                          <button
+                            className="btn btn-dark btn-sm rounded-circle position-absolute start-0 ms-3"
+                            style={{ opacity: 0.75, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
+                            onClick={() => setModalMediaIndex((prev) => (prev - 1 + selectedPost.mediaList.length) % selectedPost.mediaList.length)}
+                          >
                             <i className="bi bi-chevron-left" />
                           </button>
-                          <button className="btn btn-dark btn-sm rounded-circle position-absolute end-0 me-2" style={{ opacity: 0.7, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
-                            onClick={() => setModalMediaIndex((prev) => (prev + 1) % selectedPost.mediaList.length)}>
+                          <button
+                            className="btn btn-dark btn-sm rounded-circle position-absolute end-0 me-3"
+                            style={{ opacity: 0.75, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
+                            onClick={() => setModalMediaIndex((prev) => (prev + 1) % selectedPost.mediaList.length)}
+                          >
                             <i className="bi bi-chevron-right" />
                           </button>
-                          <div className="position-absolute bottom-0 start-50 translate-middle-x mb-2 d-flex gap-1">
+                          <div className="position-absolute bottom-0 start-50 translate-middle-x mb-3 d-flex gap-1.5" style={{ zIndex: 10 }}>
                             {selectedPost.mediaList.map((_, i) => (
-                              <span key={i} className="rounded-circle" style={{ width: '6px', height: '6px', backgroundColor: i === modalMediaIndex ? '#fff' : 'rgba(255,255,255,0.4)' }} />
+                              <span
+                                key={i}
+                                className="rounded-circle"
+                                style={{ width: '6px', height: '6px', backgroundColor: i === modalMediaIndex ? '#fff' : 'rgba(255,255,255,0.45)', transition: 'background-color 0.2s' }}
+                              />
                             ))}
                           </div>
                         </>
@@ -618,59 +626,118 @@ const Trending: React.FC = () => {
                   ) : null}
                 </div>
 
-                {/* Details */}
-                <div className="col-md-5 d-flex flex-column" style={{ maxHeight: '600px', backgroundColor: 'var(--ig-card-bg)' }}>
-                  <div className="ig-post-header" style={{ borderBottom: '1px solid var(--ig-border)' }}>
-                    <div className="d-flex align-items-center" style={{ cursor: 'pointer' }} onClick={() => navigate(`/profile/${selectedPost.author.username}`)}>
-                      <div className="ig-avatar me-2" style={{ width: '34px', height: '34px', fontSize: '0.75rem' }}>
-                        {selectedPost.author.username.substring(0, 2).toUpperCase()}
+                {/* Details Column (Right) */}
+                <div className="col-12 col-md-5 d-flex flex-column" style={{ height: '680px', backgroundColor: 'var(--ig-card-bg)' }}>
+                  {/* Header */}
+                  <div className="p-3 d-flex align-items-center justify-content-between" style={{ borderBottom: '1px solid var(--ig-border)' }}>
+                    <div className="d-flex align-items-center">
+                      <div className="rounded-circle p-0.5 me-2 flex-shrink-0" style={{ background: 'var(--ig-gradient)', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <img
+                          src={`http://localhost:9003/api/auth/profile-picture/${selectedPost.author.userId}`}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                            const fallback = (e.target as HTMLImageElement).nextElementSibling;
+                            if (fallback) fallback.classList.remove('d-none');
+                          }}
+                          className="rounded-circle object-fit-cover border border-2 border-white"
+                          style={{ width: '32px', height: '32px' }}
+                          alt=""
+                        />
+                        <div className="ig-avatar d-none" style={{ width: '32px', height: '32px', fontSize: '0.7rem' }}>
+                          {selectedPost.author.username.substring(0, 2).toUpperCase()}
+                        </div>
                       </div>
-                      <span className="fw-semibold">{selectedPost.author.username}</span>
+                      <span className="fw-bold" style={{ fontSize: '0.88rem' }}>{selectedPost.author.username}</span>
                     </div>
                     <button type="button" className="btn-close" onClick={() => setSelectedPost(null)} />
                   </div>
 
-                  <div className="p-3 flex-grow-1 overflow-auto small" style={{ height: '300px' }}>
-                    <div className="mb-3">
-                      <span className="fw-bold me-2">{selectedPost.author.username}</span>
-                      <span>{selectedPost.caption}</span>
-                    </div>
-                    <hr style={{ borderColor: 'var(--ig-border)' }} />
-                    {postComments.map((c, idx) => (
-                      <div key={idx} className="mb-2">
-                        <span className="fw-bold me-2">{c.username || `User ${c.userId}`}</span>
-                        <span>{c.comment}</span>
+                  {/* Content & Comments list */}
+                  <div className="p-3 flex-grow-1 overflow-auto" style={{ scrollbarWidth: 'thin' }}>
+                    {/* Caption description */}
+                    <div className="d-flex gap-2.5 mb-4 align-items-start">
+                      <img
+                        src={`http://localhost:9003/api/auth/profile-picture/${selectedPost.author.userId}`}
+                        className="rounded-circle object-fit-cover flex-shrink-0"
+                        style={{ width: '30px', height: '30px' }}
+                        onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedPost.author.username)}&background=random&size=80`; }}
+                        alt=""
+                      />
+                      <div className="small">
+                        <span className="fw-bold me-2">{selectedPost.author.username}</span>
+                        <span style={{ color: 'var(--ig-text)' }}>{selectedPost.caption}</span>
+                        {selectedPost.hashtags && selectedPost.hashtags.length > 0 && (
+                          <div className="mt-1.5">
+                            {selectedPost.hashtags.map((tag) => (
+                              <span key={tag} className="me-2 fw-semibold text-gradient cursor-pointer text-lowercase" onClick={() => { setSelectedPost(null); navigate(`/trending?tag=${encodeURIComponent(tag)}`); }}>
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="text-muted" style={{ fontSize: '10px', marginTop: '6px' }}>
+                          {new Date(selectedPost.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </div>
                       </div>
-                    ))}
+                    </div>
+
+                    <hr style={{ borderColor: 'var(--ig-border)' }} />
+
+                    {/* Dynamic User Comments list */}
+                    {postComments.length === 0 ? (
+                      <div className="text-center py-5 text-muted small">No comments yet.</div>
+                    ) : (
+                      <div className="d-flex flex-column gap-3.5">
+                        {postComments.map((c, idx) => (
+                          <div key={idx} className="d-flex gap-2.5 align-items-start">
+                            <img
+                              src={`http://localhost:9003/api/auth/profile-picture/${c.userId}`}
+                              className="rounded-circle object-fit-cover flex-shrink-0"
+                              style={{ width: '30px', height: '30px' }}
+                              onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(c.username || 'User')}&background=random&size=80`; }}
+                              alt=""
+                            />
+                            <div className="small w-100">
+                              <div>
+                                <span className="fw-bold me-2 cursor-pointer" onClick={() => { setSelectedPost(null); navigate(`/profile/${c.username}`); }}>
+                                  {c.username || `User ${c.userId}`}
+                                </span>
+                                <span>{c.comment}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="ig-post-actions" style={{ borderTop: '1px solid var(--ig-border)', padding: '4px 8px 0' }}>
-                    <div className="d-flex">
-                      <button className="ig-action-btn" onClick={() => handleLikeToggle(selectedPost)}>
-                        <i className={`bi ${selectedPost.likedByUser ? 'bi-heart-fill text-danger' : 'bi-heart'}`} />
-                      </button>
-                      <button className="ig-action-btn">
-                        <i className="bi bi-chat" />
+                  {/* Actions & Comment Input Form */}
+                  <div className="p-3 mt-auto" style={{ borderTop: '1px solid var(--ig-border)' }}>
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <div className="d-flex gap-3">
+                        <button className="bg-transparent border-0 p-0 text-decoration-none" onClick={() => handleLikeToggle(selectedPost)}>
+                          <i className={`bi fs-4 ${selectedPost.likedByUser ? 'bi-heart-fill text-danger' : 'bi-heart'}`} />
+                        </button>
+                        <i className="bi bi-chat fs-4" />
+                      </div>
+                      <button className="bg-transparent border-0 p-0 text-decoration-none" onClick={() => handleSaveToggle(selectedPost)}>
+                        <i className={`bi fs-4 ${selectedPost.savedByUser ? 'bi-bookmark-fill text-primary' : 'bi-bookmark'}`} />
                       </button>
                     </div>
-                    <button className="ig-action-btn" onClick={() => handleSaveToggle(selectedPost)}>
-                      <i className={`bi ${selectedPost.savedByUser ? 'bi-bookmark-fill' : 'bi-bookmark'}`} style={selectedPost.savedByUser ? { color: 'var(--ig-blue)' } : {}} />
-                    </button>
-                  </div>
-                  <div className="px-3 pb-1">
-                    <div className="fw-bold small mb-1">{selectedPost.totalLikes} likes</div>
-                    <div className="small" style={{ color: 'var(--ig-text-secondary)' }}>{selectedPost.totalViews} views &bull; {selectedPost.totalSaves} saves</div>
-                  </div>
+                    <div className="mb-3 small fw-bold" style={{ fontSize: '0.84rem' }}>
+                      {selectedPost.totalLikes.toLocaleString()} likes &bull; {selectedPost.totalViews} views &bull; {selectedPost.totalSaves} saves
+                    </div>
 
-                  <form onSubmit={handleAddComment} className="ig-comment-row">
-                    <input
-                      type="text"
-                      placeholder="Add a comment..."
-                      value={commentInput}
-                      onChange={(e) => setCommentInput(e.target.value)}
-                    />
-                    <button type="submit" disabled={!commentInput.trim()}>Post</button>
-                  </form>
+                    <form onSubmit={handleAddComment} className="ig-comment-input">
+                      <input
+                        type="text"
+                        placeholder="Add a comment..."
+                        value={commentInput}
+                        onChange={(e) => setCommentInput(e.target.value)}
+                      />
+                      <Button type="submit" variant="text" disabled={!commentInput.trim()}>Post</Button>
+                    </form>
+                  </div>
                 </div>
               </div>
             </div>

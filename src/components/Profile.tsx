@@ -5,6 +5,7 @@ import { RootState } from '../store';
 import api from '../services/api';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
+import Button from './Button';
 
 interface UserProfile {
   userId: number;
@@ -22,7 +23,7 @@ interface PostResponse {
   mediaList: Array<{
     mediaId: number;
     mediaType: 'IMAGE' | 'VIDEO';
-    media?: string; // base64 string
+    media?: string; 
     mediaOrder: number;
   }>;
   author: {
@@ -84,11 +85,12 @@ const Profile: React.FC = () => {
 
   const [isSelectMode, setIsSelectMode] = useState<boolean>(false);
   const [selectedPostIds, setSelectedPostIds] = useState<Set<number>>(new Set());
+  const [postToDelete, setPostToDelete] = useState<number | null>(null);
+  const [showDeleteSelectedConfirm, setShowDeleteSelectedConfirm] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<'posts' | 'saved'>('posts');
   const [savedPosts, setSavedPosts] = useState<PostResponse[]>([]);
 
-  // Followers & Following Modals States
   const [modalType, setModalType] = useState<'followers' | 'following' | null>(null);
   const [modalUsers, setModalUsers] = useState<any[]>([]);
   const [modalUsersLoading, setModalUsersLoading] = useState<boolean>(false);
@@ -109,13 +111,12 @@ const Profile: React.FC = () => {
   const fetchProfileAndPosts = async () => {
     if (!targetUsername) return;
     try {
-      // 1. Fetch Profile
+      
       const res = await api.get(`/users/${targetUsername}`);
       const profileData: UserProfile = res.data;
       setProfile(profileData);
       setProfilePicUrl(`http://localhost:9003/api/auth/profile-picture/${profileData.userId}?t=${Date.now()}`);
 
-      // 2. Fetch Posts
       try {
         const postsRes = await api.get(`/users/${profileData.userId}`);
         setPosts(postsRes.data);
@@ -123,7 +124,6 @@ const Profile: React.FC = () => {
         setPosts([]);
       }
 
-      // 3. Check Follow Status & Load current user's followings
       if (currentUser) {
         if (profileData.userId === currentUser.userId) {
           fetchSavedPosts();
@@ -167,7 +167,7 @@ const Profile: React.FC = () => {
         followingCount: res.data.followingCount
       } : null);
     } catch (err) {
-      // ignore
+      
     }
   };
 
@@ -279,7 +279,6 @@ const Profile: React.FC = () => {
     }
   };
 
-  // Edit Profile Formik
   const editFormik = useFormik({
     initialValues: {
       fullName: profile?.fullName || '',
@@ -305,14 +304,13 @@ const Profile: React.FC = () => {
     },
   });
 
-  // Post detail modal handlers
   const handleOpenPostDetails = async (post: PostResponse) => {
     setSelectedPost(post);
     setPostComments([]);
     setCommentInput('');
     setModalMediaIndex(0);
     try {
-      // Record post view if logged-in user views another user's post
+      
       if (currentUser && post.author.userId !== currentUser.userId) {
         await api.post(`/users/${post.postId}/viewpost`);
       }
@@ -328,7 +326,6 @@ const Profile: React.FC = () => {
     if (!currentUser) return;
     const isLiked = !!post.likedByUser;
 
-    // Optimistic state updates
     const updatedPost = {
       ...post,
       likedByUser: !isLiked,
@@ -348,7 +345,7 @@ const Profile: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      // Rollback
+      
       if (selectedPost && selectedPost.postId === post.postId) {
         setSelectedPost(post);
       }
@@ -360,7 +357,6 @@ const Profile: React.FC = () => {
     if (!currentUser) return;
     const isSaved = !!post.savedByUser;
 
-    // Optimistic state updates
     const updatedPost = {
       ...post,
       savedByUser: !isSaved,
@@ -387,7 +383,7 @@ const Profile: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      // Rollback
+      
       if (selectedPost && selectedPost.postId === post.postId) {
         setSelectedPost(post);
       }
@@ -420,19 +416,18 @@ const Profile: React.FC = () => {
   };
 
   const handleDeletePost = async (postId: number) => {
-    if (!window.confirm('Are you sure you want to delete this post permanently?')) return;
     try {
       await api.delete(`/users/posts/${postId}`);
       setSelectedPost(null);
       fetchProfileAndPosts();
     } catch (err) {
       console.error(err);
+      alert('Failed to delete post');
     }
   };
 
   const handleDeleteSelected = async () => {
     if (selectedPostIds.size === 0) return;
-    if (!window.confirm(`Are you sure you want to delete ${selectedPostIds.size} selected posts permanently?`)) return;
     try {
       await Promise.all(
         Array.from(selectedPostIds).map((id) => api.delete(`/users/posts/${id}`))
@@ -440,7 +435,6 @@ const Profile: React.FC = () => {
       setSelectedPostIds(new Set());
       setIsSelectMode(false);
       fetchProfileAndPosts();
-      alert('Selected posts deleted successfully!');
     } catch (err) {
       console.error('Failed to delete posts', err);
       alert('Some posts failed to delete.');
@@ -449,7 +443,7 @@ const Profile: React.FC = () => {
 
   if (!profile) {
     return (
-      <div className="text-center mt-5">
+      <div className="text-center mt-5 py-5">
         <div className="spinner-border text-primary" role="status"></div>
       </div>
     );
@@ -459,15 +453,15 @@ const Profile: React.FC = () => {
 
   return (
     <div className="container mt-4" style={{ maxWidth: '935px' }}>
-      {/* Header Info */}
-      <div className="row pb-4 border-bottom align-items-center" style={{ borderColor: 'var(--ig-border) !important' }}>
-        <div className="col-4 text-center position-relative">
+      {}
+      <div className="row pb-4 border-bottom align-items-center justify-content-center" style={{ borderColor: 'var(--ig-border)' }}>
+        <div className="col-12 col-md-4 text-center mb-3 mb-md-0 position-relative">
           <div className="d-inline-block rounded-circle p-1" style={{ background: 'var(--ig-gradient)' }}>
             <img
               src={profilePicUrl}
               alt="Profile"
               className="rounded-circle object-fit-cover border border-3"
-              style={{ width: '140px', height: '140px', borderColor: 'var(--ig-card-bg) !important' }}
+              style={{ width: '150px', height: '150px', borderColor: 'var(--ig-card-bg) !important' }}
               onError={(e) => {
                 e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.fullName)}&background=random&size=150`;
               }}
@@ -475,7 +469,7 @@ const Profile: React.FC = () => {
           </div>
           {isCurrentUser && (
             <div className="mt-2">
-              <label htmlFor="profile-pic-upload" className="btn ig-btn-outline btn-sm rounded-pill fw-bold">
+              <label htmlFor="profile-pic-upload" className="btn ig-btn-outline btn-sm rounded-pill fw-bold" style={{ fontSize: '0.8rem' }}>
                 Change Photo
               </label>
               <input
@@ -490,50 +484,54 @@ const Profile: React.FC = () => {
           )}
         </div>
 
-        <div className="col-8">
-          <div className="d-flex align-items-center mb-3 flex-wrap gap-3">
-            <h2 className="fw-light mb-0 fs-3" id="profile-username">{profile.username}</h2>
+        <div className="col-12 col-md-8 text-center text-md-start px-md-4">
+          <div className="d-flex align-items-center mb-3 justify-content-center justify-content-md-start flex-wrap gap-3">
+            <h2 className="fw-normal mb-0 fs-3" id="profile-username">{profile.username}</h2>
             {isCurrentUser ? (
               <div className="d-flex gap-2">
-                <button className="ig-btn-outline btn btn-sm rounded-3 fw-bold px-3" onClick={() => setIsEditing(true)}>
+                <Button variant="outline" size="sm" className="rounded-3 fw-bold px-3" onClick={() => setIsEditing(true)}>
                   Edit Profile
-                </button>
+                </Button>
                 {posts.length > 0 && (
-                  <button
-                    className={`btn btn-sm rounded-3 fw-bold px-3 ${isSelectMode ? 'btn-danger' : 'btn-outline-secondary'}`}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={`rounded-3 fw-bold px-3 ${isSelectMode ? 'btn-danger text-white' : 'btn-outline-secondary'}`}
                     onClick={() => {
                       setIsSelectMode(!isSelectMode);
                       setSelectedPostIds(new Set());
                     }}
                   >
                     {isSelectMode ? 'Cancel Selection' : 'Manage Posts'}
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : (
-              <button
-                className={`btn btn-sm px-4 fw-bold rounded-3 ${isFollowing ? 'ig-btn-outline' : 'ig-btn-primary'}`}
+              <Button
+                variant={isFollowing ? 'outline' : 'primary'}
+                size="sm"
+                className="px-4 fw-bold rounded-3"
                 onClick={handleFollowToggle}
               >
                 {isFollowing ? 'Following' : 'Follow'}
-              </button>
+              </Button>
             )}
           </div>
 
-          <div className="d-flex mb-3 gap-4">
-            <div><span className="fw-bold">{posts.length}</span> <span style={{ color: 'var(--ig-text-secondary)' }}>posts</span></div>
+          <div className="d-flex justify-content-center justify-content-md-start mb-3 gap-4" style={{ fontSize: '0.95rem' }}>
+            <div><span className="fw-bold">{posts.length}</span> posts</div>
             <div onClick={() => handleOpenFollowsModal('followers')} style={{ cursor: 'pointer' }}>
-              <span className="fw-bold">{profile.followersCount}</span> <span style={{ color: 'var(--ig-text-secondary)' }}>followers</span>
+              <span className="fw-bold">{profile.followersCount}</span> followers
             </div>
             <div onClick={() => handleOpenFollowsModal('following')} style={{ cursor: 'pointer' }}>
-              <span className="fw-bold">{profile.followingCount}</span> <span style={{ color: 'var(--ig-text-secondary)' }}>following</span>
+              <span className="fw-bold">{profile.followingCount}</span> following
             </div>
           </div>
 
-          <div>
+          <div style={{ fontSize: '0.92rem' }}>
             <div className="fw-bold">{profile.fullName}</div>
-            <div className="small" style={{ color: 'var(--ig-text-secondary)' }}>{profile.email}</div>
-            <p className="mb-0 mt-1 small" style={{ whiteSpace: 'pre-wrap', color: 'var(--ig-text)' }}>{profile.bio || 'No bio yet.'}</p>
+            <div className="text-muted small mb-1">{profile.email}</div>
+            <p className="mb-0 mt-2 text-wrap" style={{ whiteSpace: 'pre-wrap', color: 'var(--ig-text)', maxWidth: '450px', margin: '0 auto' }}>{profile.bio || 'No bio yet.'}</p>
           </div>
         </div>
       </div>
@@ -548,7 +546,7 @@ const Profile: React.FC = () => {
           <button
             className="btn btn-danger btn-sm rounded-pill px-4 fw-bold"
             disabled={selectedPostIds.size === 0}
-            onClick={handleDeleteSelected}
+            onClick={() => setShowDeleteSelectedConfirm(true)}
           >
             Delete Selected
           </button>
@@ -559,11 +557,10 @@ const Profile: React.FC = () => {
       {currentUser && profile && profile.userId === currentUser.userId && (
         <div className="d-flex justify-content-center mt-4" style={{ borderTop: '1px solid var(--ig-border)' }}>
           <button
-            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${activeTab === 'posts' ? 'fw-bold' : 'border-transparent'
-              }`}
+            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${activeTab === 'posts' ? 'fw-bold' : 'border-transparent'}`}
             onClick={() => setActiveTab('posts')}
             style={{
-              fontSize: '13px', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '-2px',
+              fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '-1.5px',
               color: activeTab === 'posts' ? 'var(--ig-text)' : 'var(--ig-text-secondary)',
               borderColor: activeTab === 'posts' ? 'var(--ig-text)' : 'transparent',
             }}
@@ -571,14 +568,13 @@ const Profile: React.FC = () => {
             <i className="bi bi-grid-3x3" /> Posts
           </button>
           <button
-            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${activeTab === 'saved' ? 'fw-bold' : 'border-transparent'
-              }`}
+            className={`btn btn-link text-decoration-none px-4 py-3 d-flex align-items-center gap-2 border-top border-2 rounded-0 ${activeTab === 'saved' ? 'fw-bold' : 'border-transparent'}`}
             onClick={() => {
               setActiveTab('saved');
               fetchSavedPosts();
             }}
             style={{
-              fontSize: '13px', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '-2px',
+              fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1px', marginTop: '-1.5px',
               color: activeTab === 'saved' ? 'var(--ig-text)' : 'var(--ig-text-secondary)',
               borderColor: activeTab === 'saved' ? 'var(--ig-text)' : 'transparent',
             }}
@@ -589,11 +585,11 @@ const Profile: React.FC = () => {
       )}
 
       {/* Grid of posts */}
-      <div className="row mt-4 g-1 g-md-2">
+      <div className="row mt-4 g-1 g-md-3">
         {((activeTab === 'posts' ? posts : savedPosts)).length === 0 ? (
           <div className="col-12 text-center py-5" style={{ color: 'var(--ig-text-secondary)' }}>
-            <i className={activeTab === 'posts' ? "bi bi-camera fs-1" : "bi bi-bookmark fs-1"} />
-            <h4 className="mt-3">{activeTab === 'posts' ? "No Posts Yet" : "No Saved Posts Yet"}</h4>
+            <i className={activeTab === 'posts' ? "bi bi-camera fs-1 mb-2 text-gradient" : "bi bi-bookmark fs-1 mb-2 text-gradient"} />
+            <h4 className="fw-bold">{activeTab === 'posts' ? "No Posts Yet" : "No Saved Posts Yet"}</h4>
           </div>
         ) : (
           (activeTab === 'posts' ? posts : savedPosts).map((post) => {
@@ -660,7 +656,7 @@ const Profile: React.FC = () => {
 
       {/* Edit Profile Modal */}
       {isEditing && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 1050 }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content rounded-4 border-0 p-3 shadow-lg" style={{ backgroundColor: 'var(--ig-card-bg)', color: 'var(--ig-text)' }}>
               <div className="modal-header border-0">
@@ -712,12 +708,12 @@ const Profile: React.FC = () => {
                   </div>
                 </div>
                 <div className="modal-footer border-0">
-                  <button type="button" className="ig-btn-outline btn rounded-pill px-4" onClick={() => setIsEditing(false)}>
+                  <Button type="button" variant="outline" className="rounded-pill px-4" onClick={() => setIsEditing(false)}>
                     Cancel
-                  </button>
-                  <button type="submit" className="ig-btn-primary btn rounded-pill px-4">
+                  </Button>
+                  <Button type="submit" variant="primary" className="rounded-pill px-4">
                     Save Changes
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>
@@ -725,14 +721,14 @@ const Profile: React.FC = () => {
         </div>
       )}
 
-      {/* Post Details Modal */}
+      {/* Premium Post Details Modal (Split screen) */}
       {selectedPost && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}>
-          <div className="modal-dialog modal-lg modal-dialog-centered">
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1050 }}>
+          <div className="modal-dialog modal-xl modal-dialog-centered">
             <div className="modal-content rounded-4 overflow-hidden border-0 shadow-lg" style={{ backgroundColor: 'var(--ig-card-bg)', color: 'var(--ig-text)' }}>
               <div className="row g-0">
-                {/* Media Column */}
-                <div className="col-md-7 bg-black position-relative d-flex align-items-center justify-content-center" style={{ minHeight: '400px' }}>
+                {/* Media Column (Left) */}
+                <div className="col-12 col-md-7 bg-black position-relative d-flex align-items-center justify-content-center" style={{ minHeight: '350px', maxHeight: '680px' }}>
                   {selectedPost.mediaList && selectedPost.mediaList.length > 0 ? (
                     <>
                       {selectedPost.mediaList[modalMediaIndex].mediaType === 'VIDEO' ? (
@@ -740,37 +736,39 @@ const Profile: React.FC = () => {
                           key={selectedPost.mediaList[modalMediaIndex].mediaId}
                           src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`}
                           controls
-                          className="w-100 h-100"
+                          className="w-100 h-auto"
+                          style={{ maxHeight: '680px' }}
                         />
                       ) : (
                         <img
                           src={`${api.defaults.baseURL}/posts/media/${selectedPost.mediaList[modalMediaIndex].mediaId}`}
                           alt="Post Media"
-                          className="w-100 h-auto"
+                          className="w-100 h-auto object-fit-contain"
+                          style={{ maxHeight: '680px' }}
                         />
                       )}
                       {selectedPost.mediaList.length > 1 && (
                         <>
                           <button
-                            className="btn btn-dark btn-sm rounded-circle position-absolute start-0 ms-2"
-                            style={{ opacity: 0.7, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
+                            className="btn btn-dark btn-sm rounded-circle position-absolute start-0 ms-3"
+                            style={{ opacity: 0.75, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
                             onClick={() => setModalMediaIndex((prev) => (prev - 1 + selectedPost.mediaList.length) % selectedPost.mediaList.length)}
                           >
                             <i className="bi bi-chevron-left" />
                           </button>
                           <button
-                            className="btn btn-dark btn-sm rounded-circle position-absolute end-0 me-2"
-                            style={{ opacity: 0.7, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
+                            className="btn btn-dark btn-sm rounded-circle position-absolute end-0 me-3"
+                            style={{ opacity: 0.75, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }}
                             onClick={() => setModalMediaIndex((prev) => (prev + 1) % selectedPost.mediaList.length)}
                           >
                             <i className="bi bi-chevron-right" />
                           </button>
-                          <div className="position-absolute bottom-0 start-50 translate-middle-x mb-2 d-flex gap-1">
+                          <div className="position-absolute bottom-0 start-50 translate-middle-x mb-3 d-flex gap-1.5" style={{ zIndex: 10 }}>
                             {selectedPost.mediaList.map((_, i) => (
                               <span
                                 key={i}
                                 className="rounded-circle"
-                                style={{ width: '6px', height: '6px', backgroundColor: i === modalMediaIndex ? '#fff' : 'rgba(255,255,255,0.4)' }}
+                                style={{ width: '6px', height: '6px', backgroundColor: i === modalMediaIndex ? '#fff' : 'rgba(255,255,255,0.45)', transition: 'background-color 0.2s' }}
                               />
                             ))}
                           </div>
@@ -780,81 +778,123 @@ const Profile: React.FC = () => {
                   ) : null}
                 </div>
 
-                {/* Details Column */}
-                <div className="col-md-5 d-flex flex-column" style={{ maxHeight: '600px', backgroundColor: 'var(--ig-card-bg)' }}>
+                {/* Details Column (Right) */}
+                <div className="col-12 col-md-5 d-flex flex-column" style={{ height: '680px', backgroundColor: 'var(--ig-card-bg)' }}>
                   {/* Header */}
                   <div className="p-3 d-flex align-items-center justify-content-between" style={{ borderBottom: '1px solid var(--ig-border)' }}>
                     <div className="d-flex align-items-center">
-                      <div className="ig-avatar me-2">
-                        {selectedPost.author.username.substring(0, 2).toUpperCase()}
+                      <div className="rounded-circle p-0.5 me-2 flex-shrink-0" style={{ background: 'var(--ig-gradient)', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <img
+                          src={`http://localhost:9003/api/auth/profile-picture/${selectedPost.author.userId}`}
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                            const fallback = (e.target as HTMLImageElement).nextElementSibling;
+                            if (fallback) fallback.classList.remove('d-none');
+                          }}
+                          className="rounded-circle object-fit-cover border border-2 border-white"
+                          style={{ width: '32px', height: '32px' }}
+                          alt=""
+                        />
+                        <div className="ig-avatar d-none" style={{ width: '32px', height: '32px', fontSize: '0.7rem' }}>
+                          {selectedPost.author.username.substring(0, 2).toUpperCase()}
+                        </div>
                       </div>
-                      <span className="fw-bold">{selectedPost.author.username}</span>
+                      <span className="fw-bold" style={{ fontSize: '0.88rem' }}>{selectedPost.author.username}</span>
                     </div>
-                    <div>
+                    <div className="d-flex align-items-center gap-2">
                       {currentUser && selectedPost.author.userId === currentUser.userId && (
-                        <button className="btn btn-sm btn-outline-danger me-2" onClick={() => handleDeletePost(selectedPost.postId)}>
-                          <i className="bi bi-trash" />
+                        <button className="btn btn-sm btn-outline-danger border-0 p-1" onClick={() => setPostToDelete(selectedPost.postId)}>
+                          <i className="bi bi-trash fs-5" />
                         </button>
                       )}
                       <button type="button" className="btn-close" onClick={() => setSelectedPost(null)} />
                     </div>
                   </div>
 
-                  {/* Comments list */}
-                  <div className="p-3 flex-grow-1 overflow-auto small" style={{ height: '300px' }}>
-                    <div className="mb-3">
-                      <span className="fw-bold me-2">{selectedPost.author.username}</span>
-                      <span>{selectedPost.caption}</span>
-                      {selectedPost.hashtags && selectedPost.hashtags.length > 0 && (
-                        <div className="mt-1">
-                          {selectedPost.hashtags.map((tag) => (
-                            <span key={tag} className="me-2 cursor-pointer" style={{ color: 'var(--ig-blue)', cursor: 'pointer' }} onClick={() => { setSelectedPost(null); navigate(`/trending?tag=${encodeURIComponent(tag)}`); }}>
-                              {tag}
-                            </span>
-                          ))}
+                  {/* Content & Comments list */}
+                  <div className="p-3 flex-grow-1 overflow-auto" style={{ scrollbarWidth: 'thin' }}>
+                    {/* Caption description */}
+                    <div className="d-flex gap-2.5 mb-4 align-items-start">
+                      <img
+                        src={`http://localhost:9003/api/auth/profile-picture/${selectedPost.author.userId}`}
+                        className="rounded-circle object-fit-cover flex-shrink-0"
+                        style={{ width: '30px', height: '30px' }}
+                        onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedPost.author.username)}&background=random&size=80`; }}
+                        alt=""
+                      />
+                      <div className="small">
+                        <span className="fw-bold me-2">{selectedPost.author.username}</span>
+                        <span style={{ color: 'var(--ig-text)' }}>{selectedPost.caption}</span>
+                        {selectedPost.hashtags && selectedPost.hashtags.length > 0 && (
+                          <div className="mt-1.5">
+                            {selectedPost.hashtags.map((tag) => (
+                              <span key={tag} className="me-2 fw-semibold text-gradient cursor-pointer text-lowercase" onClick={() => { setSelectedPost(null); navigate(`/trending?tag=${encodeURIComponent(tag)}`); }}>
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="text-muted" style={{ fontSize: '10px', marginTop: '6px' }}>
+                          {new Date(selectedPost.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </div>
-                      )}
+                      </div>
                     </div>
+
                     <hr style={{ borderColor: 'var(--ig-border)' }} />
 
-                    {postComments.map((c, idx) => (
-                      <div key={idx} className="mb-2">
-                        <span className="fw-bold me-2">{c.username || `User ${c.userId}`}</span>
-                        <span>{c.comment}</span>
+                    {/* Dynamic User Comments list */}
+                    {postComments.length === 0 ? (
+                      <div className="text-center py-5 text-muted small">No comments yet.</div>
+                    ) : (
+                      <div className="d-flex flex-column gap-3.5">
+                        {postComments.map((c, idx) => (
+                          <div key={idx} className="d-flex gap-2.5 align-items-start">
+                            <img
+                              src={`http://localhost:9003/api/auth/profile-picture/${c.userId}`}
+                              className="rounded-circle object-fit-cover flex-shrink-0"
+                              style={{ width: '30px', height: '30px' }}
+                              onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(c.username || 'User')}&background=random&size=80`; }}
+                              alt=""
+                            />
+                            <div className="small w-100">
+                              <div>
+                                <span className="fw-bold me-2 cursor-pointer" onClick={() => { setSelectedPost(null); navigate(`/profile/${c.username}`); }}>
+                                  {c.username || `User ${c.userId}`}
+                                </span>
+                                <span>{c.comment}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
 
-                  {/* Actions & Comment Input */}
+                  {/* Actions & Comment Input Form */}
                   <div className="p-3 mt-auto" style={{ borderTop: '1px solid var(--ig-border)' }}>
                     <div className="d-flex justify-content-between align-items-center mb-2">
                       <div className="d-flex gap-3">
-                        <i
-                          className={`bi fs-4 ${selectedPost.likedByUser ? 'bi-heart-fill text-danger' : 'bi-heart'}`}
-                          onClick={() => handleLikeToggle(selectedPost)}
-                          style={{ cursor: 'pointer' }}
-                        />
-                        <i className="bi bi-chat fs-4" style={{ cursor: 'pointer' }} />
+                        <button className="bg-transparent border-0 p-0 text-decoration-none" onClick={() => handleLikeToggle(selectedPost)}>
+                          <i className={`bi fs-4 ${selectedPost.likedByUser ? 'bi-heart-fill text-danger' : 'bi-heart'}`} />
+                        </button>
+                        <i className="bi bi-chat fs-4" />
                       </div>
-                      <i
-                        className={`bi fs-4 ${selectedPost.savedByUser ? 'bi-bookmark-fill' : 'bi-bookmark'}`}
-                        onClick={() => handleSaveToggle(selectedPost)}
-                        style={{ cursor: 'pointer', color: selectedPost.savedByUser ? 'var(--ig-blue)' : 'inherit' }}
-                      />
+                      <button className="bg-transparent border-0 p-0 text-decoration-none" onClick={() => handleSaveToggle(selectedPost)}>
+                        <i className={`bi fs-4 ${selectedPost.savedByUser ? 'bi-bookmark-fill text-primary' : 'bi-bookmark'}`} />
+                      </button>
                     </div>
-                    <div className="mb-2 small fw-bold" style={{ color: 'var(--ig-text-secondary)' }}>
-                      {selectedPost.totalLikes} likes &bull; {selectedPost.totalViews} views &bull; {selectedPost.totalSaves} saves
+                    <div className="mb-3 small fw-bold" style={{ fontSize: '0.84rem' }}>
+                      {selectedPost.totalLikes.toLocaleString()} likes &bull; {selectedPost.totalViews} views &bull; {selectedPost.totalSaves} saves
                     </div>
 
                     <form onSubmit={handleAddComment} className="ig-comment-input">
                       <input
                         type="text"
-                        className="form-control border-0 bg-transparent p-0 small"
                         placeholder="Add a comment..."
                         value={commentInput}
                         onChange={(e) => setCommentInput(e.target.value)}
                       />
-                      <button type="submit" className="btn btn-link p-0 fw-bold" style={{ color: 'var(--ig-blue)', fontSize: '0.85rem' }}>Post</button>
+                      <Button type="submit" variant="text" disabled={!commentInput.trim()}>Post</Button>
                     </form>
                   </div>
                 </div>
@@ -876,7 +916,7 @@ const Profile: React.FC = () => {
                 <button type="button" className="btn-close ms-0 position-absolute end-0 me-3" onClick={() => setModalType(null)}></button>
               </div>
               <hr className="my-2" style={{ borderColor: 'var(--ig-border)' }} />
-              <div className="modal-body overflow-auto px-1 py-2">
+              <div className="modal-body overflow-auto px-1 py-2" style={{ maxHeight: '350px' }}>
                 {modalUsersLoading ? (
                   <div className="text-center py-4">
                     <div className="spinner-border spinner-border-sm" style={{ color: 'var(--ig-blue)' }} role="status"></div>
@@ -886,18 +926,22 @@ const Profile: React.FC = () => {
                     No {modalType} found.
                   </div>
                 ) : (
-                  <div className="d-flex flex-column gap-3">
+                  <div className="d-flex flex-column gap-3.5">
                     {modalUsers.map((mUser) => {
                       const isF = currentUserFollowing.has(mUser.userId);
                       const isSelf = currentUser?.userId === mUser.userId;
                       return (
                         <div key={mUser.userId} className="d-flex align-items-center justify-content-between px-2">
-                          <div className="d-flex align-items-center gap-2">
-                            <div className="ig-avatar" style={{ width: '36px', height: '36px', fontSize: '13px' }}>
-                              {mUser.username.substring(0, 2).toUpperCase()}
-                            </div>
+                          <div className="d-flex align-items-center gap-2.5">
+                            <img
+                              src={`http://localhost:9003/api/auth/profile-picture/${mUser.userId}`}
+                              className="rounded-circle object-fit-cover"
+                              style={{ width: '36px', height: '36px' }}
+                              onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(mUser.username)}&background=random&size=100`; }}
+                              alt=""
+                            />
                             <div>
-                              <div className="fw-bold small">
+                              <div className="fw-bold small" style={{ fontSize: '0.84rem' }}>
                                 <Link
                                   to={`/profile/${mUser.username}`}
                                   className="text-decoration-none"
@@ -924,6 +968,75 @@ const Profile: React.FC = () => {
                     })}
                   </div>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Custom Instagram-Style Delete Post Confirmation Modal */}
+      {postToDelete && (
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 1200 }} onClick={() => setPostToDelete(null)}>
+          <div className="modal-dialog modal-dialog-centered modal-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content border-0 rounded-4 overflow-hidden" style={{ backgroundColor: 'var(--ig-card-bg)', color: 'var(--ig-text)' }}>
+              <div className="p-4 text-center">
+                <h5 className="fw-bold mb-2" style={{ fontSize: '1.1rem' }}>Delete post?</h5>
+                <p className="text-muted small mb-0">Are you sure you want to delete this post? This action is irreversible.</p>
+              </div>
+              <div className="d-flex flex-column border-top border-secondary-subtle">
+                <button
+                  type="button"
+                  className="btn btn-link text-danger fw-bold text-decoration-none py-3 border-bottom border-secondary-subtle rounded-0"
+                  onClick={() => {
+                    handleDeletePost(postToDelete);
+                    setPostToDelete(null);
+                  }}
+                  style={{ fontSize: '0.9rem' }}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-link text-muted text-decoration-none py-3 rounded-0"
+                  onClick={() => setPostToDelete(null)}
+                  style={{ fontSize: '0.9rem' }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Instagram-Style Delete Multiple Posts Confirmation Modal */}
+      {showDeleteSelectedConfirm && (
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 1200 }} onClick={() => setShowDeleteSelectedConfirm(false)}>
+          <div className="modal-dialog modal-dialog-centered modal-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content border-0 rounded-4 overflow-hidden" style={{ backgroundColor: 'var(--ig-card-bg)', color: 'var(--ig-text)' }}>
+              <div className="p-4 text-center">
+                <h5 className="fw-bold mb-2" style={{ fontSize: '1.1rem' }}>Delete {selectedPostIds.size} posts?</h5>
+                <p className="text-muted small mb-0">Are you sure you want to delete all selected posts? This action is irreversible.</p>
+              </div>
+              <div className="d-flex flex-column border-top border-secondary-subtle">
+                <button
+                  type="button"
+                  className="btn btn-link text-danger fw-bold text-decoration-none py-3 border-bottom border-secondary-subtle rounded-0"
+                  onClick={() => {
+                    handleDeleteSelected();
+                    setShowDeleteSelectedConfirm(false);
+                  }}
+                  style={{ fontSize: '0.9rem' }}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-link text-muted text-decoration-none py-3 rounded-0"
+                  onClick={() => setShowDeleteSelectedConfirm(false)}
+                  style={{ fontSize: '0.9rem' }}
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           </div>

@@ -7,7 +7,6 @@ const api = axios.create({
   }
 });
 
-// Add a request interceptor to include the JWT token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -36,7 +35,6 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Add a response interceptor to handle token expiration (401 Unauthorized)
 api.interceptors.response.use(
   (response) => {
     return response;
@@ -44,7 +42,6 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // If the error is 401 Unauthorized and we haven't retried yet
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -71,7 +68,7 @@ api.interceptors.response.use(
       }
 
       try {
-        // Request a new token using the refresh token
+        
         const response = await axios.post(`${api.defaults.baseURL}/auth/refresh-token`, {
           refreshToken: refreshToken,
         });

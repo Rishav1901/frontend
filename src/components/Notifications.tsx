@@ -46,7 +46,6 @@ const Notifications: React.FC = () => {
     fetchNotifications();
   }, [user]);
 
-  // Resolve user details for all senders in the notification list
   useEffect(() => {
     const fetchSenderDetails = async () => {
       const uniqueSenderIds = Array.from(
@@ -135,8 +134,9 @@ const Notifications: React.FC = () => {
           <h4 className="fw-bold mb-0">Notifications</h4>
           {notifications.some((n) => !n.isRead) && (
             <button
-              className="btn btn-link text-primary text-decoration-none fw-bold small p-0"
+              className="btn btn-link text-primary text-decoration-none fw-bold small p-0 border-0 bg-transparent"
               onClick={handleMarkAllAsRead}
+              style={{ fontSize: '0.82rem' }}
             >
               Mark all as read
             </button>
@@ -147,88 +147,77 @@ const Notifications: React.FC = () => {
 
         {loading ? (
           <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status">
-              <span className="visually-hidden">Loading...</span>
-            </div>
+            <div className="spinner-border text-primary" role="status" />
           </div>
         ) : notifications.length === 0 ? (
           <div className="text-center py-5">
-            <i className="bi bi-bell-slash fs-1 text-muted"></i>
-            <p className="text-muted mt-3 mb-0 fw-semibold">No notifications yet.</p>
-            <p className="text-muted small">When people follow you, you'll see it here.</p>
+            <i className="bi bi-bell fs-1 text-gradient mb-3 d-block"></i>
+            <h5 className="fw-bold mb-1">No notifications yet</h5>
+            <p className="text-muted small mb-0">When people follow you, or interact with your posts, it will show up here.</p>
           </div>
         ) : (
-          <div className="list-group list-group-flush">
+          <div className="d-flex flex-column gap-2">
             {notifications.map((item) => {
               const sender = userCache[item.senderId];
               return (
                 <div
                   key={item.id}
-                  className={`list-group-item d-flex align-items-center justify-content-between border-0 px-0 py-3 ${
-                    !item.isRead ? 'bg-light-blue rounded-3 px-2 mb-2' : ''
-                  }`}
+                  className="d-flex align-items-center justify-content-between p-3 rounded-4 transition-all"
                   style={{
-                    backgroundColor: !item.isRead ? 'rgba(0,149,246,0.08)' : 'transparent',
-                    transition: 'background-color 0.2s',
+                    backgroundColor: !item.isRead ? 'rgba(0,149,246,0.06)' : 'transparent',
+                    border: '1px solid ' + (!item.isRead ? 'rgba(0,149,246,0.12)' : 'transparent')
                   }}
                 >
                   <div className="d-flex align-items-center gap-3">
-                    {sender ? (
-                      <div style={{ position: 'relative', width: '44px', height: '44px' }}>
-                        <img
-                          src={`http://localhost:9003/api/auth/profile-picture/${sender.userId}`}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none';
-                            const fallback = (e.target as HTMLImageElement).nextElementSibling;
-                            if (fallback) fallback.classList.remove('d-none');
-                          }}
-                          alt={sender.username}
-                          className="rounded-circle border object-fit-cover"
-                          style={{ width: '44px', height: '44px' }}
-                        />
-                        <i className="bi bi-person-circle fs-2 text-muted d-none" style={{ position: 'absolute', top: 0, left: 0 }}></i>
-                      </div>
-                    ) : (
-                      <i className="bi bi-person-circle fs-2 text-muted"></i>
-                    )}
+                    <div style={{ position: 'relative', width: '42px', height: '42px' }}>
+                      <img
+                        src={`http://localhost:9003/api/auth/profile-picture/${item.senderId}`}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(sender ? sender.username : 'User')}&background=random&size=100`;
+                        }}
+                        alt=""
+                        className="rounded-circle object-fit-cover"
+                        style={{ width: '42px', height: '42px' }}
+                      />
+                    </div>
 
                     <div>
-                      <div className="small">
+                      <div className="small" style={{ fontSize: '0.86rem' }}>
                         {sender ? (
                           <Link
                             to={`/profile/${sender.username}`}
-                            className="fw-bold text-decoration-none me-1"
+                            className="fw-bold text-decoration-none me-1.5"
                             style={{ color: 'var(--ig-text)' }}
                           >
                             {sender.username}
                           </Link>
                         ) : (
-                          <span className="fw-bold me-1">Someone</span>
+                          <span className="fw-bold me-1.5">Someone</span>
                         )}
-                        {item.message}
+                        <span style={{ color: 'var(--ig-text)' }}>{item.message}</span>
                       </div>
-                      <div className="text-muted" style={{ fontSize: '11px' }}>
+                      <div className="text-muted" style={{ fontSize: '0.72rem', marginTop: '2px' }}>
                         {formatTime(item.createdAt)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="d-flex align-items-center gap-2">
+                  <div className="d-flex align-items-center gap-1.5">
                     {!item.isRead && (
                       <button
-                        className="btn btn-sm btn-outline-primary border-0 rounded-circle"
+                        className="btn btn-sm btn-outline-primary border-0 rounded-circle p-1.5"
                         title="Mark as Read"
                         onClick={() => handleMarkAsRead(item.id)}
                       >
-                        <i className="bi bi-check-lg fs-5"></i>
+                        <i className="bi bi-check-circle-fill fs-5" />
                       </button>
                     )}
                     <button
-                      className="btn btn-sm btn-outline-danger border-0 rounded-circle"
+                      className="btn btn-sm btn-outline-danger border-0 rounded-circle p-1.5"
                       title="Delete"
                       onClick={() => handleDeleteNotification(item.id)}
                     >
-                      <i className="bi bi-trash-fill fs-6"></i>
+                      <i className="bi bi-trash fs-5" />
                     </button>
                   </div>
                 </div>

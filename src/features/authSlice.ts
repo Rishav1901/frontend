@@ -16,6 +16,9 @@ export const loginUser = createAsyncThunk(
       }
       return response.data;
     } catch (error: any) {
+      if (!error.response || error.code === 'ERR_NETWORK' || error.message?.includes('Network Error') || [502, 503, 504].includes(error.response?.status)) {
+        return thunkAPI.rejectWithValue('Server is not connected');
+      }
       return thunkAPI.rejectWithValue(error.response?.data?.errMessage || error.response?.data?.message || 'Login failed');
     }
   }
@@ -28,6 +31,9 @@ export const registerUser = createAsyncThunk(
       const response = await api.post('/auth/register', userData);
       return response.data;
     } catch (error: any) {
+      if (!error.response || error.code === 'ERR_NETWORK' || error.message?.includes('Network Error') || [502, 503, 504].includes(error.response?.status)) {
+        return thunkAPI.rejectWithValue('Server is not connected');
+      }
       return thunkAPI.rejectWithValue(error.response?.data?.errMessage || error.response?.data?.message || 'Registration failed');
     }
   }
@@ -49,7 +55,7 @@ const getInitialAuth = () => {
       return { token, user };
     }
   } catch (e) {
-    // Ignore parse error
+    
   }
   localStorage.removeItem('token');
   localStorage.removeItem('refreshToken');
